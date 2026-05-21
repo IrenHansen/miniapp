@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Медіа Новини — Mini App</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#111113;--bg2:#1a1a1f;--bg3:#222228;--bg4:#2a2a32;--accent:#f5820d;--text:#ffffff;--text2:#aaaaaa;--text3:#666670;--green:#2ecc71;--red:#e74c3c;--r:14px;--r2:10px;--r3:6px}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:390px;margin:0 auto}
+.app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.header{background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0}
+.header-top{display:flex;align-items:center;justify-content:space-between}
+.channel-avatar{width:36px;height:36px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}
+.channel-info h3{font-size:14px;font-weight:600}
+.channel-info p{font-size:11px;color:var(--text3);font-family:monospace}
+.balance-chip{display:flex;align-items:center;gap:6px;background:var(--bg3);border-radius:20px;padding:5px 10px;font-size:13px;font-weight:600}
+.streak-chip{background:var(--bg3);border-radius:20px;padding:4px 10px;font-size:12px;display:flex;align-items:center;gap:4px}
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:80px}
+.content::-webkit-scrollbar{display:none}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:390px;background:var(--bg);border-top:1px solid rgba(255,255,255,0.08);display:flex;padding:8px 0 16px}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;cursor:pointer;border:none;background:none;color:var(--text3);font-size:10px}
+.nav-btn.active{color:var(--accent)}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.section-title{font-size:22px;font-weight:800;padding:16px 16px 8px;letter-spacing:-0.5px}
+.card{background:var(--bg2);border-radius:var(--r);padding:14px;margin:0 12px 10px;border:1px solid rgba(255,255,255,0.06)}
+.tag{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:0.5px;margin-bottom:4px;text-transform:uppercase}
+.progress-bar{background:rgba(255,255,255,0.1);border-radius:3px;height:4px;margin-top:8px;overflow:hidden}
+.progress-fill{background:var(--accent);border-radius:3px;height:100%}
+.percent{color:var(--accent);font-weight:700;font-size:15px}
+.btn-orange{background:var(--accent);color:#fff;border:none;border-radius:var(--r2);padding:12px;font-size:15px;font-weight:700;width:100%;cursor:pointer;margin-top:10px}
+.btn-dark{background:var(--bg3);color:var(--text2);border:none;border-radius:var(--r2);padding:8px 14px;font-size:13px;cursor:pointer}
+.news-card{background:var(--bg2);margin:0 12px 8px;border-radius:var(--r);overflow:hidden;border:1px solid rgba(255,255,255,0.06)}
+.news-img{height:120px;display:flex;align-items:center;justify-content:center;position:relative}
+.breaking-badge{position:absolute;top:8px;left:8px;background:#e74c3c;color:#fff;font-size:10px;font-weight:700;border-radius:4px;padding:3px 8px;display:flex;align-items:center;gap:4px}
+.live-dot{width:6px;height:6px;background:#fff;border-radius:50%;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.time-badge{position:absolute;top:8px;left:80px;background:rgba(0,0,0,0.5);color:#fff;font-size:10px;border-radius:4px;padding:3px 7px}
+.coin-badge{position:absolute;top:8px;right:8px;background:rgba(245,130,13,0.2);color:var(--accent);font-size:11px;font-weight:700;border-radius:12px;padding:3px 8px}
+.news-body{padding:10px 12px}
+.news-cat{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:4px}
+.news-title{font-size:14px;font-weight:700;line-height:1.4;margin-bottom:6px}
+.news-meta{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--text3)}
+.meta-coin{display:flex;align-items:center;gap:4px;background:rgba(245,130,13,0.15);color:var(--accent);font-size:11px;font-weight:700;border-radius:12px;padding:2px 8px;margin-left:auto}
+.top-now{background:var(--bg2);margin:0 12px 10px;border-radius:var(--r);padding:14px;border:1px solid rgba(255,255,255,0.06)}
+.top-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.top-item:last-child{border-bottom:none}
+.top-num{color:var(--accent);font-weight:800;font-size:14px;width:24px}
+.top-views{margin-left:auto;color:var(--text3);font-size:11px}
+.quick-actions{display:flex;gap:8px;padding:12px 12px 4px;overflow-x:auto}
+.quick-actions::-webkit-scrollbar{display:none}
+.qa-btn{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;cursor:pointer}
+.qa-circle{width:52px;height:52px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.08);font-size:18px}
+.qa-label{font-size:10px;color:var(--text3);text-align:center}
+.qa-label .plus{color:var(--accent);font-size:9px;font-weight:700}
+.qa-label .minus{color:var(--green);font-size:9px;font-weight:700}
+.task-progress-wrap{display:flex;align-items:center;gap:12px;background:var(--bg3);border-radius:var(--r2);padding:12px}
+.badge-gold{background:rgba(245,130,13,0.15);color:var(--accent);font-size:10px;font-weight:700;border-radius:12px;padding:3px 8px}
+.week-row{display:flex;gap:6px;margin-top:10px}
+.day-dot{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.day-circle{width:28px;height:28px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.day-circle.done{background:var(--accent);color:#fff}
+.day-circle.today{background:transparent;border:2px solid var(--accent);color:var(--accent)}
+.day-name{font-size:9px;color:var(--text3)}
+.task-tabs{display:flex;gap:8px;padding:0 12px 12px}
+.task-tab{border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;border:none}
+.task-tab.active{background:var(--accent);color:#fff}
+.task-tab.inactive{background:var(--bg3);color:var(--text2)}
+.task-item{display:flex;align-items:center;gap:12px;background:var(--bg2);border-radius:var(--r2);padding:12px;margin:0 12px 8px;border:1px solid rgba(255,255,255,0.06)}
+.task-icon{width:38px;height:38px;background:var(--bg3);border-radius:var(--r3);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.task-reward{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:auto}
+.reward-badge{background:rgba(245,130,13,0.15);color:var(--accent);font-size:12px;font-weight:700;border-radius:10px;padding:3px 8px}
+.task-prog-bar{height:3px;background:rgba(255,255,255,0.1);border-radius:2px;margin-top:6px;overflow:hidden}
+.task-prog-fill{background:var(--accent);height:100%;border-radius:2px}
+.task-done{background:rgba(46,204,113,0.05);border-color:rgba(46,204,113,0.15)}
+.prize-hero{background:var(--bg2);margin:0 12px 10px;border-radius:var(--r);padding:16px;border:1px solid rgba(255,255,255,0.06)}
+.grand-badge{background:var(--accent);color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:3px 10px;display:inline-flex;align-items:center;gap:4px;margin-bottom:10px}
+.prize-title{font-size:28px;font-weight:900;margin-bottom:4px;letter-spacing:-1px}
+.prize-sub{font-size:12px;color:var(--text3);margin-bottom:12px}
+.prize-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.prize-stat label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:2px}
+.prize-stat .val{font-size:16px;font-weight:700}
+.prize-stat .chance{color:var(--accent);font-size:20px;font-weight:800}
+.gold-tip{background:rgba(245,130,13,0.1);border:1px solid rgba(245,130,13,0.2);border-radius:var(--r3);padding:8px 12px;font-size:12px;color:var(--accent);margin-bottom:10px}
+.winners-scroll{display:flex;gap:8px;overflow-x:auto;padding:0 12px 4px;margin-bottom:4px}
+.winners-scroll::-webkit-scrollbar{display:none}
+.winner-chip{background:var(--bg3);border-radius:20px;padding:6px 12px;font-size:11px;white-space:nowrap;flex-shrink:0}
+.winner-chip strong{color:var(--accent)}
+.cat-filter{display:flex;gap:8px;overflow-x:auto;padding:0 12px 12px}
+.cat-filter::-webkit-scrollbar{display:none}
+.cat-btn{border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap}
+.cat-btn.active{background:var(--accent);color:#fff}
+.cat-btn.inactive{background:var(--bg3);color:var(--text2)}
+.help-big{background:var(--accent);border-radius:var(--r);padding:16px;margin:12px 12px 10px;color:#000}
+.help-big h2{font-size:20px;font-weight:900;margin-bottom:4px}
+.help-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:8px}
+.help-stat{text-align:center}
+.help-stat .big{font-size:20px;font-weight:800}
+.help-stat label{font-size:10px;opacity:0.7}
+.donors-scroll{display:flex;gap:6px;overflow-x:auto;padding:0 12px 4px}
+.donors-scroll::-webkit-scrollbar{display:none}
+.donor-chip{background:var(--bg3);border-radius:20px;padding:5px 10px;font-size:11px;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:4px}
+.donor-chip .dot{width:5px;height:5px;background:var(--green);border-radius:50%}
+.daily-bar{background:var(--bg2);border-radius:var(--r);padding:14px;margin:0 12px 10px;border:1px solid rgba(255,255,255,0.06)}
+.donate-amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.amount-btn{background:var(--bg3);border:1px solid rgba(255,255,255,0.1);border-radius:var(--r2);padding:10px 6px;font-size:13px;font-weight:700;text-align:center;cursor:pointer;color:var(--text)}
+.amount-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.profile-card{background:var(--bg2);margin:12px 12px 10px;border-radius:var(--r);padding:16px;border:1px solid rgba(255,255,255,0.06);position:relative;overflow:hidden}
+.profile-name{font-size:22px;font-weight:800;margin:8px 0 2px}
+.profile-since{font-size:12px;color:var(--text3)}
+.verified-chip{background:rgba(245,130,13,0.1);border:1px solid rgba(245,130,13,0.2);border-radius:20px;padding:4px 10px;font-size:11px;color:var(--accent);display:inline-flex;align-items:center;gap:4px;margin-top:8px}
+.balance-section{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.07)}
+.balance-big{font-size:32px;font-weight:900;display:flex;align-items:center;gap:8px}
+.level-prog{background:var(--bg2);border-radius:var(--r);margin:0 12px 10px;padding:14px;border:1px solid rgba(255,255,255,0.06)}
+.leaderboard-card{background:var(--bg2);border-radius:var(--r);margin:0 12px 10px;padding:14px;border:1px solid rgba(255,255,255,0.06)}
+.my-place{background:rgba(245,130,13,0.08);border:1px solid rgba(245,130,13,0.2);border-radius:var(--r2);padding:12px;margin-bottom:0}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 12px 10px}
+.stat-box{background:var(--bg2);border-radius:var(--r2);padding:12px;text-align:center;border:1px solid rgba(255,255,255,0.06)}
+.stat-box .big{font-size:16px;font-weight:700}
+.stat-box label{font-size:10px;color:var(--text3);display:block;margin-top:2px}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 10px}
+.shop-item{background:var(--bg2);border-radius:var(--r);padding:12px;border:1px solid rgba(255,255,255,0.06)}
+.shop-icon{width:36px;height:36px;background:var(--bg3);border-radius:var(--r3);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:8px}
+.shop-item h4{font-size:13px;font-weight:700;margin-bottom:2px}
+.shop-item p{font-size:11px;color:var(--text3);margin-bottom:8px}
+.shop-price{background:var(--accent);color:#fff;font-size:12px;font-weight:700;border-radius:var(--r3);padding:5px 10px;border:none;cursor:pointer;width:100%}
+.achs-row{display:flex;gap:8px;overflow-x:auto;padding:0 12px;margin-bottom:10px}
+.achs-row::-webkit-scrollbar{display:none}
+.ach{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px}
+.ach-icon{width:48px;height:48px;background:rgba(245,130,13,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid rgba(245,130,13,0.25)}
+.ach-name{font-size:10px;color:var(--text3);text-align:center}
+.partners-row{display:flex;gap:8px;overflow-x:auto;padding:0 12px;margin-bottom:10px}
+.partners-row::-webkit-scrollbar{display:none}
+.partner{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px}
+.partner-logo{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.partner-name{font-size:10px;color:var(--text3)}
+.verify-card{background:var(--bg2);border-radius:var(--r);margin:0 12px 10px;padding:14px;border:1px solid rgba(245,130,13,0.2)}
+.verify-step{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.verify-step:last-child{border-bottom:none}
+.step-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.step-text{flex:1}
+.step-text h4{font-size:13px;font-weight:600}
+.step-text p{font-size:11px;color:var(--text3)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+  <div class="header-top">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="channel-avatar">МН</div>
+      <div class="channel-info">
+        <h3>Медіа Новини</h3>
+        <p>mini app · 124k</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="streak-chip">🔥 <span id="streak-count">12</span></div>
+      <div class="balance-chip">⬤ <span id="balance">48 720</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="content" id="content">
+
+  <!-- СТРІЧКА -->
+  <div id="screen-feed">
+    <div class="quick-actions">
+      <div class="qa-btn"><div class="qa-circle" style="border-color:#e74c3c">📡</div><div class="qa-label">Live<br><span class="plus">зараз</span></div></div>
+      <div class="qa-btn"><div class="qa-circle">🏆</div><div class="qa-label">Квіз<br><span class="plus">+50</span></div></div>
+      <div class="qa-btn"><div class="qa-circle" style="border-color:#f5820d">💙</div><div class="qa-label">ЗСУ<br><span class="plus">донат</span></div></div>
+      <div class="qa-btn"><div class="qa-circle">🎁</div><div class="qa-label">Призи<br><span class="minus">-10%</span></div></div>
+      <div class="qa-btn"><div class="qa-circle">👥</div><div class="qa-label">Друг+<br><span class="plus">+500</span></div></div>
+    </div>
+
+    <div class="news-card">
+      <div class="news-img" style="background:linear-gradient(135deg,#c0392b,#e74c3c)">
+        <div class="breaking-badge"><div class="live-dot"></div>BREAKING</div>
+        <div class="time-badge">2 хв</div>
+        <div class="coin-badge">+150 ⬤</div>
+      </div>
+      <div class="news-body">
+        <div class="news-cat">Політика</div>
+        <div class="news-title">Рада ЄС затвердила 19-й пакет санкцій проти РФ</div>
+        <div class="news-meta"><span>👁 28.4K</span><span>❤ 2.1K</span><div class="meta-coin">+30 ⬤</div></div>
+      </div>
+    </div>
+
+    <div class="top-now">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:700">🔥 ТОП ЗАРАЗ</span>
+        <span style="font-size:12px;color:var(--accent)">ВСІ ›</span>
+      </div>
+      <div class="top-item"><span class="top-num">#1</span><span style="font-size:13px">Санкції ЄС проти РФ — повний розбір</span><span class="top-views">👁 28k</span></div>
+      <div class="top-item"><span class="top-num">#2</span><span style="font-size:13px">Знищено російський С-400</span><span class="top-views">👁 19k</span></div>
+      <div class="top-item"><span class="top-num">#3</span><span style="font-size:13px">НБУ підвищив прогноз ВВП</span><span class="top-views">👁 12k</span></div>
+    </div>
+
+    <div class="news-card">
+      <div class="news-body" style="padding:12px">
+        <div class="news-cat">Спорт</div>
+        <div class="news-title">Усик підтвердив бій-реванш із Ф'юрі у грудні</div>
+        <div class="news-meta"><span>👁 18.4K</span><span>❤ 1890</span><div class="meta-coin">+30 ⬤</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--bg3);border-style:dashed">
+      <div class="tag" style="margin-bottom:6px">📢 Партнерська пропозиція</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:36px;height:36px;background:#000;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff">m</div>
+          <div><div style="font-weight:700;font-size:14px">Mono · Карта для ФОП</div><div style="font-size:11px;color:var(--text3)">Випуск за 30 секунд · +200 ⬤</div></div>
+        </div>
+        <button class="btn-dark">Відкрити</button>
+      </div>
+    </div>
+
+    <div class="news-card">
+      <div class="news-body" style="padding:12px">
+        <div class="news-cat">Техно</div>
+        <div class="news-title">Apple показала перші AR-окуляри Vision Pro 2</div>
+        <div class="news-meta"><span>👁 7.1K</span><span>❤ 234</span><div class="meta-coin">+30 ⬤</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЗАВДАННЯ -->
+  <div id="screen-tasks" class="hidden">
+    <div class="section-title">Завдання</div>
+    <p style="font-size:13px;color:var(--text3);padding:0 16px 12px">Заробляй ⬤ за активність · оновлення о 00:00</p>
+
+    <div style="margin:0 12px 12px">
+      <div class="task-progress-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/>
+          <circle cx="24" cy="24" r="20" fill="none" stroke="#f5820d" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="98" stroke-linecap="round" transform="rotate(-90 24 24)"/>
+          <text x="24" y="29" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">22%</text>
+        </svg>
+        <div style="flex:1">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:2px">СЬОГОДНІ</div>
+          <div style="font-size:20px;font-weight:800">+75 ⬤</div>
+          <div style="font-size:12px;color:var(--text3)">/ можливо +335</div>
+        </div>
+        <div class="badge-gold">👑 GOLD ×1.5</div>
+      </div>
+    </div>
+
+    <div style="margin:0 12px 12px">
+      <div style="background:var(--bg2);border-radius:var(--r2);padding:12px;border:1px solid rgba(255,255,255,0.06)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:18px">🔥</span>
+            <div><div style="font-weight:700;font-size:14px">Серія 12 днів</div><div style="font-size:11px;color:var(--text3)">Завтра бонус ×1.5</div></div>
+          </div>
+          <div style="color:var(--accent);font-weight:800;font-size:16px">×1.4</div>
+        </div>
+        <div class="week-row">
+          <div class="day-dot"><div class="day-circle done">✓</div><div class="day-name">Пн</div></div>
+          <div class="day-dot"><div class="day-circle done">✓</div><div class="day-name">Вт</div></div>
+          <div class="day-dot"><div class="day-circle done">✓</div><div class="day-name">Ср</div></div>
+          <div class="day-dot"><div class="day-circle done">✓</div><div class="day-name">Чт</div></div>
+          <div class="day-dot"><div class="day-circle done">✓</div><div class="day-name">Пт</div></div>
+          <div class="day-dot"><div class="day-circle today">●</div><div class="day-name">Сб</div></div>
+          <div class="day-dot"><div class="day-circle"></div><div class="day-name">Нд</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-tabs">
+      <button class="task-tab active">Щоденні</button>
+      <button class="task-tab inactive">🔥 Гарячі</button>
+      <button class="task-tab inactive">Досягнення</button>
+    </div>
+
+    <div class="task-item">
+      <div class="task-icon">👁</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">Прочитати 5 постів</div><div class="task-prog-bar"><div class="task-prog-fill" style="width:60%"></div></div><div style="font-size:11px;color:var(--text3);margin-top:4px">3 / 5</div></div>
+      <div class="task-reward"><div class="reward-badge">+45 ⬤</div><div style="color:var(--text3);font-size:10px">+30 ×1.5</div></div>
+    </div>
+    <div class="task-item task-done">
+      <div class="task-icon" style="background:rgba(46,204,113,0.15)">✅</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text3)">10 реакцій</div></div>
+      <div class="task-reward"><div class="reward-badge" style="background:rgba(46,204,113,0.15);color:#2ecc71">+75 ⬤</div></div>
+    </div>
+    <div class="task-item">
+      <div class="task-icon">💬</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">Залишити коментар</div><div class="task-prog-bar"><div class="task-prog-fill" style="width:0%"></div></div><div style="font-size:11px;color:var(--text3);margin-top:4px">0 / 1</div></div>
+      <div class="task-reward"><div class="reward-badge">+50 ⬤</div></div>
+    </div>
+    <div class="task-item">
+      <div class="task-icon">🔗</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">Поділитись новиною</div><div class="task-prog-bar"><div class="task-prog-fill" style="width:0%"></div></div><div style="font-size:11px;color:var(--text3);margin-top:4px">0 / 1</div></div>
+      <div class="task-reward"><div class="reward-badge">+100 ⬤</div></div>
+    </div>
+  </div>
+
+  <!-- ПРИЗИ -->
+  <div id="screen-prizes" class="hidden">
+    <div class="section-title">Розіграші</div>
+    <p style="font-size:13px;color:var(--text3);padding:0 16px 8px">Купи квиток за ⬤ — виграй справжнє</p>
+
+    <div class="winners-scroll">
+      <div class="winner-chip">🏆 Марія · Львів виграла <strong>AirPods Pro</strong> · 14 хв</div>
+      <div class="winner-chip">🏆 Анонім виграв <strong>MacBook Air</strong> · 2 год</div>
+      <div class="winner-chip">🏆 Олег · Київ виграв <strong>iPhone 15</strong> · вчора</div>
+    </div>
+
+    <div class="cat-filter">
+      <button class="cat-btn active">Усі</button>
+      <button class="cat-btn inactive">Техніка</button>
+      <button class="cat-btn inactive">Авто</button>
+      <button class="cat-btn inactive">Кеш</button>
+    </div>
+
+    <div class="prize-hero">
+      <div class="grand-badge">👑 ГРАН-ПРІ</div>
+      <div style="position:absolute;top:16px;right:16px;font-size:12px;color:var(--text3);font-weight:600">28 днів</div>
+      <div class="prize-title">Tesla Model Y</div>
+      <div class="prize-sub">Стандарт-комплектація · розмитнення включено</div>
+      <div class="prize-stats">
+        <div class="prize-stat"><label>Твої квитки</label><div class="val" id="ticket-count">7 / 142 803</div></div>
+        <div class="prize-stat"><label>Шанс</label><div class="chance" id="ticket-chance">0.0049%</div></div>
+      </div>
+      <div class="gold-tip">👑 GOLD-знижка · -100 ⬤ на квиток</div>
+      <button class="btn-orange" onclick="buyTicket()">🎟 Купити квиток · <s style="opacity:0.6">1000</s> 900 ⬤</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div><div class="tag">Техніка</div><div style="font-size:16px;font-weight:700">AirPods Pro 2</div></div>
+        <div style="font-size:12px;color:var(--text3)">5 днів</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:8px">
+        <span>Твої квитки: <strong style="color:#fff">3</strong></span>
+        <span>Шанс: <strong style="color:var(--accent)">0.092%</strong></span>
+      </div>
+      <button class="btn-orange" style="padding:10px;font-size:13px">🎟 Купити · 900 ⬤</button>
+    </div>
+  </div>
+
+  <!-- ДОПОМОГА -->
+  <div id="screen-help" class="hidden">
+    <div class="section-title">Допомога</div>
+    <p style="font-size:13px;color:var(--text3);padding:0 16px 8px">Конвертуй ⬤ у благодійні внески · 100 ⬤ = 1 ₴</p>
+
+    <div class="donors-scroll">
+      <div class="donor-chip"><div class="dot"></div>Київ · 200 ₴ · 1 хв</div>
+      <div class="donor-chip"><div class="dot"></div>Анонім · 5 000 ₴ · 3 хв</div>
+      <div class="donor-chip"><div class="dot"></div>Дмитро · 300 ₴ · 5 хв</div>
+    </div>
+
+    <div class="help-big">
+      <div style="font-size:10px;font-weight:700;opacity:0.7;margin-bottom:6px;text-transform:uppercase">⬡ СПІЛЬНО ЗАКУПИЛИ</div>
+      <div class="help-stats">
+        <div class="help-stat"><div class="big">47</div><label>FPV-дронів</label></div>
+        <div class="help-stat"><div class="big">312</div><label>аптечок ІФАК</label></div>
+        <div class="help-stat"><div class="big">23</div><label>тепловізорів</label></div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;opacity:0.6">1 247 564 ₴ · 14 218 донорів · з 8 жовтня</div>
+    </div>
+
+    <div class="daily-bar">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div><div style="font-size:11px;color:var(--text3);margin-bottom:2px">● Канал сьогодні</div><div style="font-size:20px;font-weight:800">287 400 <span style="font-size:13px;color:var(--text3)">/ 500 000 ₴</span></div></div>
+        <div style="color:var(--accent);font-weight:800;font-size:18px">57%</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:57%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">скидається о 00:00</div>
+    </div>
+
+    <div class="section-title" style="font-size:16px;padding-top:8px">Активні збори</div>
+
+    <div class="card" style="border-color:rgba(245,130,13,0.3)">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+        <div style="color:var(--red);font-size:10px;font-weight:700;background:rgba(231,76,60,0.1);padding:2px 8px;border-radius:12px">🔥 ТЕРМІНОВО</div>
+        <div style="font-size:11px;color:var(--text3);margin-left:auto">3 дні</div>
+      </div>
+      <div class="tag">«ОКО» · Збір #14</div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px">DJI Mavic 3T — тепловізор</div>
+      <div style="font-size:18px;font-weight:800">287 400 <span style="font-size:12px;color:var(--text3)">/ 420 000 ₴</span> <span class="percent" style="float:right">68%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:68%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px;margin-bottom:4px">1 247 донорів · середній внесок 230 ₴</div>
+      <div class="donate-amounts">
+        <div class="amount-btn" onclick="selectAmount(this,100)">100 ₴</div>
+        <div class="amount-btn active" onclick="selectAmount(this,500)">500 ₴</div>
+        <div class="amount-btn" onclick="selectAmount(this,1000)">1 000 ₴</div>
+        <div class="amount-btn" onclick="selectAmount(this,5000)">5 000 ₴</div>
+      </div>
+      <button class="btn-orange" onclick="donate()">❤ Долучитись · <span id="donate-label">500</span> ₴</button>
+    </div>
+
+    <div class="card">
+      <div class="tag">«АПТЕЧКА ДНЯ»</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Тактична аптечка × 50</div><span class="percent">71%</span></div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:4px">89 200 / 125 000 ₴</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:71%"></div></div>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;color:var(--text3);padding:4px 16px 8px;text-transform:uppercase">✅ Перевірені фонди</div>
+    <div class="partners-row">
+      <div class="partner"><div class="partner-logo" style="background:#8B4513;color:#fff">ПФ</div><div class="partner-name">Притула</div></div>
+      <div class="partner"><div class="partner-logo" style="background:#DC143C;color:#fff">СС</div><div class="partner-name">Стерненко</div></div>
+      <div class="partner"><div class="partner-logo" style="background:#1a1a2e;color:#fff;border:1px solid #444">СВА</div><div class="partner-name">Come Back</div></div>
+      <div class="partner"><div class="partner-logo" style="background:#2E8B57;color:#fff">УГ</div><div class="partner-name">Госпітальєри</div></div>
+    </div>
+  </div>
+
+  <!-- ПРОФІЛЬ -->
+  <div id="screen-profile" class="hidden">
+    <div class="profile-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="channel-avatar" style="width:44px;height:44px;font-size:15px">АК</div>
+        <div style="background:rgba(245,130,13,0.15);border:1px solid rgba(245,130,13,0.3);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--accent)">👑 GOLD</div>
+      </div>
+      <div class="profile-name">Анна Коваль</div>
+      <div class="profile-since">член з 8.10.2025 · 47 днів активна</div>
+      <div class="verified-chip">🔐 ВЕРИФ. 2/3 · Дія.ID ✓</div>
+      <div class="balance-section">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">БАЛАНС</div>
+        <div class="balance-big"><span id="prof-balance">48 720</span> <span style="color:var(--accent)">⬤</span> <span style="font-size:16px;color:var(--text3);font-weight:400">≈ 487.20 ₴</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+          <span style="font-size:12px;color:var(--text3)">#МН-001 247 · Lvl 7 · ×1.5</span>
+          <button class="btn-dark" style="font-size:12px;padding:5px 12px;color:var(--accent)">ОБМІНЯТИ ›</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="level-prog">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:700">👑 GOLD → PLATINUM</div>
+        <div style="color:var(--accent);font-size:11px;font-weight:700">Lvl 7 / 10</div>
+      </div>
+      <div class="progress-bar" style="height:6px"><div class="progress-fill" style="width:70%"></div></div>
+      <div style="font-size:12px;color:var(--text3);margin-top:8px">До PLATINUM залишилось <strong style="color:#fff">3 рівні</strong></div>
+    </div>
+
+    <div class="leaderboard-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:14px;font-weight:700">🏆 Лідерборд</div>
+        <div style="font-size:12px;color:var(--accent);cursor:pointer" onclick="showLeaderboard()">ДИВИТИСЬ ›</div>
+      </div>
+      <div class="my-place">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:2px">ТВОЄ МІСЦЕ</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:28px;font-weight:900;color:var(--accent)">#1 247</div>
+          <div style="background:rgba(46,204,113,0.15);color:#2ecc71;font-size:11px;font-weight:700;border-radius:12px;padding:3px 8px">↑ +18 за тиждень</div>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">Ти у топ-1.5% · +76 680 XP до топ-10</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="big">147.3k</div><label>загалом</label></div>
+      <div class="stat-box"><div class="big" style="color:#2ecc71">23.8k</div><label>виведено</label></div>
+      <div class="stat-box"><div class="big" style="color:var(--accent)">2</div><label>виграно</label></div>
+    </div>
+
+    <div class="section-title" style="font-size:16px;padding-top:8px">⭐ Привілеї GOLD</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 12px 12px">
+      <div style="background:var(--bg2);border-radius:var(--r2);padding:10px;font-size:12px;border:1px solid rgba(255,255,255,0.06)">📈 Множник ×1.5 на завдання</div>
+      <div style="background:var(--bg2);border-radius:var(--r2);padding:10px;font-size:12px;border:1px solid rgba(255,255,255,0.06)">🎟 +2 квитки на розіграш</div>
+      <div style="background:var(--bg2);border-radius:var(--r2);padding:10px;font-size:12px;border:1px solid rgba(255,255,255,0.06)">🛍 50% знижка на бустери</div>
+      <div style="background:var(--bg2);border-radius:var(--r2);padding:10px;font-size:12px;border:1px solid rgba(255,255,255,0.06)">✅ Бейдж у коментарях</div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 12px 8px">
+      <div class="section-title" style="font-size:16px;padding:0">Досягнення</div>
+      <span style="font-size:12px;color:var(--text3)">5 / 24</span>
+    </div>
+    <div class="achs-row">
+      <div class="ach"><div class="ach-icon">✨</div><div class="ach-name">Перший вхід</div></div>
+      <div class="ach"><div class="ach-icon">🔥</div><div class="ach-name">Стрик 7 днів</div></div>
+      <div class="ach"><div class="ach-icon">❤</div><div class="ach-name">Перший донат</div></div>
+      <div class="ach"><div class="ach-icon">📖</div><div class="ach-name">100 постів</div></div>
+      <div class="ach"><div class="ach-icon">👥</div><div class="ach-name">5 друзів</div></div>
+    </div>
+
+    <div class="section-title" style="font-size:16px;padding-top:8px">Магазин обміну <span style="font-size:13px;font-weight:400;color:var(--text3)">⬤ 48 720</span></div>
+    <div class="shop-grid">
+      <div class="shop-item"><div class="shop-icon">⚡</div><h4>Бустер ×2</h4><p>24 години</p><button class="shop-price" onclick="alert('Незабаром!')">500 ⬤</button></div>
+      <div class="shop-item"><div class="shop-icon">🛡</div><h4>Захист стрику</h4><p>1 день</p><button class="shop-price" onclick="alert('Незабаром!')">1 000 ⬤</button></div>
+      <div class="shop-item"><div class="shop-icon">🎟</div><h4>+5 квитків</h4><p>у розіграш</p><button class="shop-price" onclick="alert('Незабаром!')">2 500 ⬤</button></div>
+      <div class="shop-item"><div class="shop-icon">🚫</div><h4>Без реклами</h4><p>7 днів</p><button class="shop-price" onclick="alert('Незабаром!')">1 500 ⬤</button></div>
+    </div>
+
+    <div class="verify-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <div style="font-size:13px;font-weight:700;color:var(--accent)">⚠ Верифікація для виводу</div>
+        <div style="color:var(--red);font-weight:700">67%</div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">2/3 етапи · залишився 1 крок</div>
+      <div class="verify-step"><div class="step-icon" style="background:rgba(46,204,113,0.15)">✅</div><div class="step-text"><h4>Номер телефону</h4><p>+380 67 *** 4912</p></div></div>
+      <div class="verify-step"><div class="step-icon" style="background:rgba(46,204,113,0.15)">✅</div><div class="step-text"><h4>Дія.ID — підтвердження</h4><p>БВ●●●741</p></div></div>
+      <div class="verify-step"><div class="step-icon" style="background:rgba(231,76,60,0.15)">💳</div><div class="step-text"><h4>Картка для виводу</h4><p>Mono або ПриватБанк</p></div><button class="btn-dark" style="font-size:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer">Пройти</button></div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- НАВІГАЦІЯ -->
+<div class="nav">
+  <button class="nav-btn active" id="nav-feed" onclick="switchTab('feed')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Стрічка
+  </button>
+  <button class="nav-btn" id="nav-tasks" onclick="switchTab('tasks')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+    Завдання
+  </button>
+  <button class="nav-btn" id="nav-prizes" onclick="switchTab('prizes')">
+    <svg viewBox="0 0 24 24"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>
+    Призи
+  </button>
+  <button class="nav-btn" id="nav-help" onclick="switchTab('help')">
+    <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+    Допомога
+  </button>
+  <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Профіль
+  </button>
+</div>
+</div>
+
+<!-- ЛІДЕРБОРД МОДАЛКА -->
+<div id="lb-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;max-width:390px;margin:0 auto;flex-direction:column">
+  <div style="background:var(--bg);flex:1;overflow-y:auto;padding-bottom:20px;height:100%">
+    <div style="padding:16px;display:flex;justify-content:space-between;align-items:center">
+      <div><h2 style="font-size:22px;font-weight:800">Лідерборд</h2><p style="font-size:12px;color:var(--text3)">84 200 активних читачів</p></div>
+      <button onclick="closeLB()" style="background:var(--bg3);border:none;color:var(--text);width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer">✕</button>
+    </div>
+    <div style="display:flex;gap:6px;padding:0 16px 12px;overflow-x:auto">
+      <button class="cat-btn active" style="font-size:12px;padding:5px 12px">Тиждень</button>
+      <button class="cat-btn inactive" style="font-size:12px;padding:5px 12px">Місяць</button>
+      <button class="cat-btn inactive" style="font-size:12px;padding:5px 12px">Весь час</button>
+    </div>
+    <div style="display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:12px 16px 20px">
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:50%;background:var(--bg3);border:2px solid #aaa;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;margin:0 auto">МВ</div><div style="font-size:12px;margin-top:4px">Марія В.</div><div style="font-size:11px;color:var(--accent)">◆ 245.1k</div><div style="background:var(--bg3);border-radius:6px;padding:10px 16px;margin-top:6px;font-size:20px;font-weight:800;color:var(--text3)">2</div></div>
+      <div style="text-align:center"><div style="width:56px;height:56px;border-radius:50%;background:var(--bg3);border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin:0 auto">ОК</div><div style="font-size:12px;margin-top:4px">Олексій К.</div><div style="font-size:11px;color:var(--accent)">◆ 287.5k</div><div style="background:rgba(245,130,13,0.15);border-radius:6px;padding:14px 18px;margin-top:6px;font-size:24px;font-weight:900;color:var(--accent)">1</div></div>
+      <div style="text-align:center"><div style="width:48px;height:48px;border-radius:50%;background:var(--bg3);border:2px solid #cd7f32;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;margin:0 auto">БЛ</div><div style="font-size:12px;margin-top:4px">Богдан Л.</div><div style="font-size:11px;color:var(--text3)">◆ 198.4k</div><div style="background:var(--bg3);border-radius:6px;padding:10px 16px;margin-top:6px;font-size:20px;font-weight:800;color:#cd7f32">3</div></div>
+    </div>
+    <div style="padding:0 12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><span style="color:var(--text3);font-size:13px;width:24px">#4</span><div style="width:34px;height:34px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">ОС</div><div><div style="font-size:13px;font-weight:600">Олена С.</div><div style="font-size:10px;color:var(--text3)">⭐ PLATINUM</div></div><div style="margin-left:auto;font-weight:700">167 200</div><span style="color:#2ecc71;font-size:10px;margin-left:6px">↑2</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><span style="color:var(--text3);font-size:13px;width:24px">#5</span><div style="width:34px;height:34px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">ІП</div><div><div style="font-size:13px;font-weight:600">Іван П.</div><div style="font-size:10px;color:var(--text3)">⭐ PLATINUM</div></div><div style="margin-left:auto;font-weight:700">142 890</div><span style="color:var(--text3);font-size:10px;margin-left:6px">—</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(245,130,13,0.06);border-radius:10px;border:1px solid rgba(245,130,13,0.15);margin:4px 0"><span style="color:var(--accent);font-size:13px;font-weight:800;width:36px">#1247</span><div style="width:34px;height:34px;border-radius:50%;background:rgba(245,130,13,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent)">АК</div><div><div style="font-size:13px;font-weight:700">Анна К. <span style="background:var(--accent);color:#fff;font-size:9px;border-radius:3px;padding:1px 5px">ТИ</span></div><div style="font-size:10px;color:var(--accent)">👑 GOLD</div></div><div style="margin-left:auto;font-weight:700">12 440</div><span style="color:#2ecc71;font-size:10px;margin-left:6px">↑18</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><span style="color:var(--text3);font-size:13px;width:24px">#1248</span><div style="width:34px;height:34px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">СП</div><div><div style="font-size:13px">Сергій П.</div><div style="font-size:10px;color:var(--text3)">👑 GOLD</div></div><div style="margin-left:auto;font-weight:700">12 380</div><span style="color:var(--text3);font-size:10px;margin-left:6px">—</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var bal=48720,donateAmt=500,tickets=7;
+function switchTab(t){
+  ['feed','tasks','prizes','help','profile'].forEach(function(s){
+    document.getElementById('screen-'+s).classList.add('hidden');
+    document.getElementById('nav-'+s).classList.remove('active');
+  });
+  document.getElementById('screen-'+t).classList.remove('hidden');
+  document.getElementById('nav-'+t).classList.add('active');
+  document.getElementById('content').scrollTop=0;
+}
+function updateBalance(){
+  var fmt=bal.toLocaleString('uk-UA');
+  document.getElementById('balance').textContent=fmt;
+  document.getElementById('prof-balance').textContent=fmt;
+}
+function buyTicket(){
+  if(bal>=900){
+    bal-=900;tickets++;
+    updateBalance();
+    var pct=((tickets/142803)*100).toFixed(4);
+    document.getElementById('ticket-count').textContent=tickets+' / 142 803';
+    document.getElementById('ticket-chance').textContent=pct+'%';
+    alert('🎟 Квиток #'+tickets+' куплено! Удачі!');
+  } else {
+    alert('Недостатньо ⬤. Виконай завдання щоб заробити більше!');
+  }
+}
+function selectAmount(el,amt){
+  document.querySelectorAll('.amount-btn').forEach(function(b){b.classList.remove('active')});
+  el.classList.add('active');
+  donateAmt=amt;
+  document.getElementById('donate-label').textContent=amt.toLocaleString('uk-UA');
+}
+function donate(){
+  var coins=donateAmt*100;
+  if(bal>=coins){
+    bal-=coins;
+    updateBalance();
+    alert('❤ Дякуємо! '+donateAmt.toLocaleString('uk-UA')+' ₴ задоновано на збір «ОКО».');
+  } else {
+    alert('Недостатньо монет. Читай новини — заробляй більше ⬤!');
+  }
+}
+function showLeaderboard(){
+  var m=document.getElementById('lb-modal');
+  m.style.display='flex';
+}
+function closeLB(){
+  document.getElementById('lb-modal').style.display='none';
+}
+</script>
+</body>
+</html>
